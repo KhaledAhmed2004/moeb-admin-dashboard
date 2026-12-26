@@ -222,17 +222,24 @@ export function ChauffeurDocumentsTab({
           (doc.mimeType && doc.mimeType.includes("pdf"))
         );
 
-        const openPreview = () => {
-          if (!fileUrl) return;
-          setPreviewFile({
-            isOpen: true,
-            title: formatDocName(doc.documentType),
+        // A driving license has two sides: storageKey (front) and backStorageKey (back)
+        const isLicense = doc.documentType === "DRIVING_LICENSE";
+        const docName = formatDocName(doc.documentType);
+        const backFileUrl = isLicense ? resolveFileUrl(doc.backStorageKey || undefined) : "";
+        const previews = [
+          {
+            label: isLicense ? "Front" : "Preview",
+            title: isLicense ? `${docName} (Front)` : docName,
             url: fileUrl,
             isPdf,
-            documentId: docKey,
-            status: doc.status,
-          });
-        };
+          },
+          {
+            label: "Back",
+            title: `${docName} (Back)`,
+            url: backFileUrl,
+            isPdf: isPdfFile(doc.backStorageKey || undefined),
+          },
+        ].filter((p) => p.url);
 
         return (
           <div
@@ -365,17 +372,31 @@ export function ChauffeurDocumentsTab({
 
             {/* Right: Clean Preview button + Discreet 3-dots menu */}
             <div className="flex items-center gap-1.5 flex-shrink-0 self-end sm:self-center ml-9 sm:ml-0">
-              {fileUrl ? (
+              {previews.map((preview) => (
                 <button
+                  key={preview.label}
                   type="button"
-                  onClick={openPreview}
+                  onClick={() =>
+                    setPreviewFile({
+                      isOpen: true,
+                      title: preview.title,
+                      url: preview.url,
+                      isPdf: preview.isPdf,
+                      documentId: docKey,
+                      status: doc.status,
+                    })
+                  }
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors cursor-pointer"
                 >
                   <Eye size={13} />
-                  Preview
+                  {preview.label}
                 </button>
-              ) : (
+              ))}
+              {!fileUrl && (
                 <span className="text-[11px] text-gray-400 italic px-2">No file</span>
+              )}
+              {isLicense && fileUrl && !backFileUrl && (
+                <span className="text-[11px] text-gray-400 italic px-2">No back side</span>
               )}
 
               {/* Discreet 3-dots dropdown for single-document action */}

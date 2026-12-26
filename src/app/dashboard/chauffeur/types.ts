@@ -47,6 +47,8 @@ export interface ApplicationDocument {
   entityId?: string | null;
   documentType: string;
   storageKey?: string;
+  /** Back side of a driving license; storageKey is the front */
+  backStorageKey?: string | null;
   originalFilename?: string;
   mimeType?: string;
   sizeBytes?: number;
