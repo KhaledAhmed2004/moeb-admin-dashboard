@@ -46,6 +46,10 @@ export interface ApplicationDocument {
   userId?: string;
   entityId?: string | null;
   documentType: string;
+  /** Service Area ID (LOCAL_PERMIT only) */
+  serviceAreaId?: string | null;
+  /** Service Area name snapshot (LOCAL_PERMIT only) */
+  serviceArea?: string | null;
   storageKey?: string;
   /** Back side of a driving license; storageKey is the front */
   backStorageKey?: string | null;

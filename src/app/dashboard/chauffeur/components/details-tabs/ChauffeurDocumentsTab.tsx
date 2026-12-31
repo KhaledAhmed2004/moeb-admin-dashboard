@@ -10,6 +10,7 @@ import {
   AlertTriangle,
   MoreHorizontal,
   FileClock,
+  MapPin,
 } from "lucide-react";
 import { Checkbox } from "@/components/ui/checkbox";
 import { toast } from "sonner";
@@ -224,7 +225,12 @@ export function ChauffeurDocumentsTab({
 
         // A driving license has two sides: storageKey (front) and backStorageKey (back)
         const isLicense = doc.documentType === "DRIVING_LICENSE";
-        const docName = formatDocName(doc.documentType);
+        const isLocalPermit = doc.documentType === "LOCAL_PERMIT";
+        const baseDocName = formatDocName(doc.documentType);
+        const docName =
+          isLocalPermit && doc.serviceArea
+            ? `${baseDocName} — ${doc.serviceArea}`
+            : baseDocName;
         const backFileUrl = isLicense ? resolveFileUrl(doc.backStorageKey || undefined) : "";
         const previews = [
           {
@@ -274,8 +280,15 @@ export function ChauffeurDocumentsTab({
                 {/* Title & Status Badge */}
                 <div className="flex items-center gap-2 flex-wrap">
                   <h5 className="font-bold text-sm text-gray-900 truncate">
-                    {formatDocName(doc.documentType)}
+                    {baseDocName}
                   </h5>
+
+                  {isLocalPermit && doc.serviceArea && (
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium bg-slate-100 text-slate-700 border border-slate-200/80">
+                      <MapPin size={11} className="text-slate-500 shrink-0" />
+                      {doc.serviceArea}
+                    </span>
+                  )}
 
                   {/* Refined, low-noise status badge (mutually exclusive) */}
                   {statusCat === "EXPIRED" && (
