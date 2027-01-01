@@ -2,7 +2,7 @@
 
 import React, { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { Users, CheckCircle2, Clock, Ban, Download, FileClock } from "lucide-react";
+import { Users, CheckCircle2, Clock, Ban, Download, FileClock, MapPin } from "lucide-react";
 import * as XLSX from "xlsx-js-style";
 import api from "@/lib/axios";
 import { DataTable } from "./data-table";
@@ -11,6 +11,13 @@ import { CustomTabs, TabOption } from "@/components/shared/CustomTabs";
 import { StatCard, MetricStat } from "@/components/shared/StatCard";
 import { PageHeader } from "@/components/shared/PageHeader";
 import { Button } from "@/components/ui/button";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { useDebounce } from "@/hooks/useDebounce";
 
 function extractMetric(data: unknown, ...keys: string[]): MetricStat {
@@ -62,15 +69,34 @@ function extractMetric(data: unknown, ...keys: string[]): MetricStat {
 
 export default function ChauffeurManagementPage() {
   const [statusFilter, setStatusFilter] = useState<string>("ALL");
+  const [serviceAreaFilter, setServiceAreaFilter] = useState<string>("ALL");
   const [searchTerm, setSearchTerm] = useState<string>("");
   const debouncedSearchTerm = useDebounce(searchTerm, 400);
   const [page, setPage] = useState<number>(1);
   const [limit, setLimit] = useState<number>(10);
 
-  // Reset pagination to first page when search query or filter tab changes
+  // Reset pagination to first page when search query or filters change
   React.useEffect(() => {
     setPage(1);
-  }, [debouncedSearchTerm, statusFilter]);
+  }, [debouncedSearchTerm, statusFilter, serviceAreaFilter]);
+
+  // Fetch Service Areas for dropdown filter
+  const { data: serviceAreas = [] } = useQuery<
+    Array<{ _id: string; areaName: string; status?: string }>
+  >({
+    queryKey: ["service-areas-filter-options"],
+    queryFn: async () => {
+      const response = await api.get("/service-areas", {
+        params: { limit: 100 },
+      });
+      const resData = response.data;
+      if (Array.isArray(resData?.data)) return resData.data;
+      if (Array.isArray(resData?.data?.result)) return resData.data.result;
+      if (Array.isArray(resData)) return resData;
+      return [];
+    },
+    staleTime: 60000,
+  });
 
   // Fetch Users Statistics: GET /api/v1/users/stats
   const { data: statsData, isLoading: isStatsLoading } = useQuery({
@@ -101,6 +127,7 @@ export default function ChauffeurManagementPage() {
       queryKey: [
         "admin-chauffeur-applications",
         statusFilter,
+        serviceAreaFilter,
         debouncedSearchTerm,
         page,
         limit,
@@ -112,6 +139,9 @@ export default function ChauffeurManagementPage() {
         };
         if (statusFilter !== "ALL") {
           params.status = statusFilter;
+        }
+        if (serviceAreaFilter !== "ALL") {
+          params.serviceAreaId = serviceAreaFilter;
         }
         if (debouncedSearchTerm.trim()) {
           params.searchTerm = debouncedSearchTerm.trim();
@@ -231,6 +261,11 @@ export default function ChauffeurManagementPage() {
 
   const handleStatusChange = (newStatus: string) => {
     setStatusFilter(newStatus);
+    setPage(1);
+  };
+
+  const handleServiceAreaChange = (newAreaId: string) => {
+    setServiceAreaFilter(newAreaId);
     setPage(1);
   };
 
@@ -440,6 +475,36 @@ export default function ChauffeurManagementPage() {
           searchPlaceholder="Search by name, email, phone..."
           searchTerm={searchTerm}
           onSearchChange={handleSearchChange}
+          actionSlot={
+            <Select
+              value={serviceAreaFilter}
+              onValueChange={handleServiceAreaChange}
+            >
+              <SelectTrigger
+                className="h-10 min-w-[180px] text-xs font-semibold rounded-xl bg-white border-gray-200 cursor-pointer"
+                aria-label="Filter by service area"
+              >
+                <div className="flex items-center gap-1.5 truncate">
+                  <MapPin className="h-3.5 w-3.5 text-gray-400 shrink-0" />
+                  <SelectValue placeholder="All Service Areas" />
+                </div>
+              </SelectTrigger>
+              <SelectContent align="end">
+                <SelectItem value="ALL" className="text-xs">
+                  All Service Areas
+                </SelectItem>
+                {serviceAreas.map((area) => (
+                  <SelectItem
+                    key={area._id}
+                    value={area._id}
+                    className="text-xs"
+                  >
+                    {area.areaName}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          }
           page={page}
           limit={limit}
           total={pagination?.total ?? applications.length}

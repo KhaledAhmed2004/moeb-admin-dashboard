@@ -40,6 +40,8 @@ export interface Chauffeur {
   name: string;
   email: string;
   phone: string;
+  serviceAreaId?: string | null;
+  serviceArea?: string | null;
   status: string;
   accountState?: string;
   appState?: string;
@@ -442,6 +444,15 @@ export const getColumns = (): ColumnDef<Chauffeur>[] => [
     accessorKey: "phone",
     header: "Phone",
     cell: ({ row }) => <div className="text-sm text-gray-600 font-medium">{row.getValue("phone") || "—"}</div>,
+  },
+  {
+    accessorKey: "serviceArea",
+    header: "Service Area",
+    cell: ({ row }) => (
+      <div className="text-sm text-gray-600 font-medium">
+        {row.original.serviceArea || "—"}
+      </div>
+    ),
   },
   {
     accessorKey: "status",
