@@ -8,6 +8,7 @@ export interface VehicleRegistration {
 
 export interface CommercialInsurance {
   image?: string;
+  image2?: string | null;
   expiryDate?: string;
   _id?: string;
 }

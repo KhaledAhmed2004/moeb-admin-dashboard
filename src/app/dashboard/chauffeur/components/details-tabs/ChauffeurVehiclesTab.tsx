@@ -181,10 +181,28 @@ export function ChauffeurVehiclesTab({
               {/* Commercial Insurance */}
               {(() => {
                 const rawUrl = v.commercialInsurance?.image;
+                const rawUrl2 = v.commercialInsurance?.image2 || undefined;
                 const fileUrl = resolveFileUrl(rawUrl);
-                const isPdf = isPdfFile(rawUrl);
+                const fileUrl2 = resolveFileUrl(rawUrl2);
+                const hasBothPages = Boolean(fileUrl && fileUrl2);
+                const previews = [
+                  {
+                    label: hasBothPages ? "Page 1" : "Preview",
+                    title: hasBothPages
+                      ? `${v.makeAndModel || "Vehicle"} - Commercial Insurance (Page 1)`
+                      : `${v.makeAndModel || "Vehicle"} - Commercial Insurance`,
+                    url: fileUrl,
+                    isPdf: isPdfFile(rawUrl),
+                  },
+                  {
+                    label: "Page 2",
+                    title: `${v.makeAndModel || "Vehicle"} - Commercial Insurance (Page 2)`,
+                    url: fileUrl2,
+                    isPdf: isPdfFile(rawUrl2),
+                  },
+                ].filter((p) => p.url);
                 return (
-                  <div className="p-3.5 rounded-xl border border-gray-100 bg-gray-50/60 flex items-center justify-between gap-3">
+                  <div className="p-3.5 rounded-xl border border-gray-100 bg-gray-50/60 flex items-center justify-between gap-3 flex-wrap">
                     <div>
                       <div className="flex items-center gap-1.5">
                         <p className="font-bold text-gray-900 text-xs">Commercial Insurance</p>
@@ -196,21 +214,25 @@ export function ChauffeurVehiclesTab({
                           : "N/A"}
                       </p>
                     </div>
-                    {fileUrl && (
-                      <div className="flex items-center gap-1.5">
-                        <button
-                          onClick={() =>
-                            setPreviewFile({
-                              isOpen: true,
-                              title: `${v.makeAndModel || "Vehicle"} - Commercial Insurance`,
-                              url: fileUrl,
-                              isPdf,
-                            })
-                          }
-                          className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
-                        >
-                          <Eye size={12} /> Preview
-                        </button>
+                    {previews.length > 0 && (
+                      <div className="flex items-center gap-1.5 flex-wrap">
+                        {previews.map((preview) => (
+                          <button
+                            key={preview.label}
+                            type="button"
+                            onClick={() =>
+                              setPreviewFile({
+                                isOpen: true,
+                                title: preview.title,
+                                url: preview.url,
+                                isPdf: preview.isPdf,
+                              })
+                            }
+                            className="px-2.5 py-1 text-xs font-semibold text-primary bg-primary/10 hover:bg-primary/20 rounded-lg transition-colors flex items-center gap-1 cursor-pointer"
+                          >
+                            <Eye size={12} /> {preview.label}
+                          </button>
+                        ))}
                       </div>
                     )}
                   </div>
